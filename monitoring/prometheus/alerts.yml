@@ -1,0 +1,24 @@
+groups:
+  - name: simagang_alerts
+    rules:
+      - alert: LayananMati
+        expr: up{job="aplikasi"} == 0
+        for: 2m
+        labels:
+          severity: critical
+          service: backend
+        annotations:
+          summary: "Layanan aplikasi backend SIMagang UGM tidak merespons (DOWN)"
+          description: "Target Prometheus job=aplikasi (backend:8000) tidak dapat dijangkau selama lebih dari 2 menit."
+          action: "Jalankan 'docker compose -f docker-compose.yml -f compose.monitoring.yaml ps' lalu 'docker compose logs --tail=50 backend' untuk memeriksa penyebab container backend berhenti."
+
+      - alert: ErrorTinggi
+        expr: (sum(rate(http_requests_total{status=~"5.."}[5m])) / clamp_min(sum(rate(http_requests_total[5m])), 0.001)) > 0.05
+        for: 5m
+        labels:
+          severity: warning
+          service: backend
+        annotations:
+          summary: "Rasio error HTTP 5xx pada aplikasi melebihi 5%"
+          description: "Lebih dari 5% permintaan HTTP ke backend menghasilkan status 5xx dalam 5 menit terakhir."
+          action: "Jalankan 'docker compose logs --tail=100 backend | grep ERROR' dan periksa status basis data serta cache melalui endpoint /health."
