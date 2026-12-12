@@ -1,0 +1,256 @@
+openapi: 3.0.3
+info:
+  title: SIMagang UGM API — Fitur Batas Kuota Pengajuan Magang Aktif
+  version: 1.1.0
+  description: >
+    Kontrak OpenAPI untuk manajemen pengajuan magang mahasiswa (SIMagang UGM)
+    dengan aturan pembatasan maksimal 3 pengajuan aktif (Pending/Diterima) per mahasiswa
+    dan pencegahan duplikasi kombinasi (student_name, company_name, position).
+servers:
+  - url: http://localhost:8080/api
+    description: Local Docker Compose (Nginx Reverse Proxy)
+  - url: http://localhost:8000/api
+    description: Direct Laravel Backend (Development)
+
+components:
+  securitySchemes:
+    BearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: SanctumToken
+
+  schemas:
+    Internship:
+      type: object
+      required: [id, student_name, company_name, position, start_date, status]
+      properties:
+        id:
+          type: integer
+          example: 1
+        student_name:
+          type: string
+          maxLength: 255
+          example: Ahmad Fahim
+        company_name:
+          type: string
+          maxLength: 255
+          example: PT Telkom Indonesia
+        position:
+          type: string
+          maxLength: 255
+          example: DevOps & Cloud Intern
+        start_date:
+          type: string
+          format: date
+          example: "2026-11-01"
+        status:
+          type: string
+          enum: [Pending, Diterima, Selesai]
+          example: Pending
+        created_at:
+          type: string
+          format: date-time
+        updated_at:
+          type: string
+          format: date-time
+
+    InternshipCreateRequest:
+      type: object
+      required: [student_name, company_name, position, start_date, status]
+      properties:
+        student_name:
+          type: string
+          maxLength: 255
+          example: Budi Kuota
+        company_name:
+          type: string
+          maxLength: 255
+          example: PT GoTo Gojek Tokopedia
+        position:
+          type: string
+          maxLength: 255
+          example: Site Reliability Intern
+        start_date:
+          type: string
+          format: date
+          example: "2026-12-01"
+        status:
+          type: string
+          enum: [Pending, Diterima, Selesai]
+          example: Pending
+
+    InternshipUpdateRequest:
+      type: object
+      properties:
+        student_name:
+          type: string
+          maxLength: 255
+        company_name:
+          type: string
+          maxLength: 255
+        position:
+          type: string
+          maxLength: 255
+        start_date:
+          type: string
+          format: date
+        status:
+          type: string
+          enum: [Pending, Diterima, Selesai]
+
+    ValidationErrorResponse:
+      type: object
+      required: [message, errors]
+      properties:
+        message:
+          type: string
+          example: Mahasiswa sudah mencapai batas maksimal 3 pengajuan magang aktif (Pending/Diterima).
+        errors:
+          type: object
+          additionalProperties:
+            type: array
+            items:
+              type: string
+
+    UnauthorizedResponse:
+      type: object
+      properties:
+        message:
+          type: string
+          example: Unauthenticated.
+
+    NotFoundResponse:
+      type: object
+      properties:
+        message:
+          type: string
+          example: No query results for model [App\Models\Internship].
+
+paths:
+  /internships:
+    get:
+      summary: Ambil seluruh daftar pengajuan magang
+      security:
+        - BearerAuth: []
+      responses:
+        "200":
+          description: Daftar pengajuan magang berhasil diambil
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message:
+                    type: string
+                  data:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/Internship"
+        "401":
+          description: Token Sanctum tidak ada atau tidak valid
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/UnauthorizedResponse"
+
+    post:
+      summary: Buat pengajuan magang baru (dengan cek kuota aktif <= 3 & cek duplikasi)
+      security:
+        - BearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/InternshipCreateRequest"
+      responses:
+        "201":
+          description: Pengajuan magang berhasil ditambahkan
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message:
+                    type: string
+                    example: Data magang berhasil ditambahkan.
+                  data:
+                    $ref: "#/components/schemas/Internship"
+        "401":
+          description: Tidak terautentikasi
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/UnauthorizedResponse"
+        "422":
+          description: Validasi masukan gagal, kuota 3 magang aktif terlampaui, atau pengajuan duplikat
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ValidationErrorResponse"
+              examples:
+                quotaExceeded:
+                  summary: Kuota 3 pengajuan aktif terlampaui
+                  value:
+                    message: Mahasiswa sudah mencapai batas maksimal 3 pengajuan magang aktif (Pending/Diterima).
+                    errors:
+                      student_name:
+                        - Mahasiswa sudah mencapai batas maksimal 3 pengajuan magang aktif (Pending/Diterima).
+                duplicateApplication:
+                  summary: Duplikasi mahasiswa, perusahaan, dan posisi
+                  value:
+                    message: Pengajuan magang untuk mahasiswa, perusahaan, dan posisi tersebut sudah terdaftar.
+                    errors:
+                      company_name:
+                        - Pengajuan magang untuk mahasiswa, perusahaan, dan posisi tersebut sudah terdaftar.
+
+  /internships/{internship}:
+    parameters:
+      - name: internship
+        in: path
+        required: true
+        schema:
+          type: integer
+        description: ID entri pengajuan magang
+
+    put:
+      summary: Perbarui pengajuan magang (mencegah bypass kuota aktif & duplikasi)
+      security:
+        - BearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/InternshipUpdateRequest"
+      responses:
+        "200":
+          description: Pengajuan magang berhasil diperbarui
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message:
+                    type: string
+                    example: Data magang berhasil diperbarui.
+                  data:
+                    $ref: "#/components/schemas/Internship"
+        "401":
+          description: Tidak terautentikasi
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/UnauthorizedResponse"
+        "404":
+          description: Data magang tidak ditemukan
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/NotFoundResponse"
+        "422":
+          description: Validasi gagal, reaktivasi melampaui kuota 3 aktif, atau duplikasi
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ValidationErrorResponse"
