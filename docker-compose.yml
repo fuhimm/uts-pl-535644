@@ -1,8 +1,15 @@
+x-logging: &default-logging
+  driver: json-file
+  options:
+    max-size: "10m"
+    max-file: "3"
+
 services:
   db:
     image: postgres:16-alpine
     container_name: uts_pl_535644_db
     restart: unless-stopped
+    logging: *default-logging
     environment:
       POSTGRES_DB: ${DB_DATABASE}
       POSTGRES_USER: ${DB_USERNAME}
@@ -16,6 +23,7 @@ services:
       interval: 5s
       timeout: 5s
       retries: 10
+      start_period: 10s
 
   backend:
     build:
@@ -23,6 +31,7 @@ services:
       dockerfile: Dockerfile
     container_name: uts_pl_535644_backend
     restart: unless-stopped
+    logging: *default-logging
     depends_on:
       db:
         condition: service_healthy
@@ -41,7 +50,9 @@ services:
       SESSION_DRIVER: file
       CACHE_STORE: file
       QUEUE_CONNECTION: sync
-      LOG_CHANNEL: stderr
+      LOG_CHANNEL: ${LOG_CHANNEL:-stderr}
+      LOG_LEVEL: ${LOG_LEVEL:-info}
+      LOG_STDERR_FORMATTER: Monolog\Formatter\JsonFormatter
     command: >
       sh -c "php artisan migrate --force &&
              php artisan db:seed --force &&
@@ -51,10 +62,11 @@ services:
     networks:
       - uts_network
     healthcheck:
-      test: ["CMD-SHELL", "curl -fsS http://localhost:8000/up || exit 1"]
+      test: ["CMD-SHELL", "curl -fsS http://localhost:8000/health || exit 1"]
       interval: 10s
       timeout: 5s
-      retries: 5
+      retries: 3
+      start_period: 20s
 
   frontend:
     build:
@@ -64,12 +76,20 @@ services:
         VITE_API_BASE_URL: /api
     container_name: uts_pl_535644_frontend
     restart: unless-stopped
+    logging: *default-logging
     depends_on:
-      - backend
+      backend:
+        condition: service_healthy
     ports:
       - "${FRONTEND_PORT:-8080}:80"
     networks:
       - uts_network
+    healthcheck:
+      test: ["CMD-SHELL", "wget -q --spider http://127.0.0.1:80/ || exit 1"]
+      interval: 15s
+      timeout: 5s
+      retries: 3
+      start_period: 10s
 
 volumes:
   db_data:
