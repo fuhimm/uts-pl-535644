@@ -5,10 +5,6 @@ x-monitoring-logging: &monitoring-logging
     max-file: "3"
 
 services:
-  backend:
-    # Jangan petakan port 8000 ke host saat monitoring aktif agar /metrics hanya dapat diakses internal oleh Prometheus
-    ports: !reset []
-
   prometheus:
     image: prom/prometheus:v2.53.0
     container_name: uts_pl_535644_prometheus
