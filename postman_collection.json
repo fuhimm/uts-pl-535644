@@ -43,7 +43,7 @@
         ],
         "body": {
           "mode": "raw",
-          "raw": "{\n  \"email\": \"fahim@ugm.ac.id\",\n  \"password\": \"password123\"\n}"
+          "raw": "{\n  \"email\": \"{{admin_email}}\",\n  \"password\": \"{{admin_password}}\"\n}"
         },
         "url": {
           "raw": "{{base_url}}/api/login",
