@@ -6,7 +6,7 @@ x-logging: &default-logging
 
 services:
   db:
-    image: postgres:16-alpine
+    image: postgres:16-alpine@sha256:721873c34ceb9f8d8fc265984940dc982404c105f19ad51be9fdc5970a6080ea
     container_name: uts_pl_535644_db
     restart: unless-stopped
     logging: *default-logging
@@ -40,13 +40,15 @@ services:
       APP_ENV: ${APP_ENV:-production}
       APP_KEY: ${APP_KEY}
       APP_DEBUG: ${APP_DEBUG:-false}
-      APP_URL: http://localhost:${BACKEND_PORT:-8000}
+      APP_URL: http://localhost:${FRONTEND_PORT:-8080}
       DB_CONNECTION: pgsql
       DB_HOST: db
       DB_PORT: 5432
       DB_DATABASE: ${DB_DATABASE}
       DB_USERNAME: ${DB_USERNAME}
       DB_PASSWORD: ${DB_PASSWORD}
+      SEED_ADMIN_EMAIL: ${SEED_ADMIN_EMAIL:-fahim@ugm.ac.id}
+      SEED_ADMIN_PASSWORD: ${SEED_ADMIN_PASSWORD:-password123}
       SESSION_DRIVER: file
       CACHE_STORE: file
       QUEUE_CONNECTION: sync
@@ -57,8 +59,6 @@ services:
       sh -c "php artisan migrate --force &&
              php artisan db:seed --force &&
              frankenphp php-server --listen :8000 --root /app/public --access-log"
-    ports:
-      - "${BACKEND_PORT:-8000}:8000"
     networks:
       - uts_network
     healthcheck:
@@ -81,11 +81,11 @@ services:
       backend:
         condition: service_healthy
     ports:
-      - "${FRONTEND_PORT:-8080}:80"
+      - "${FRONTEND_PORT:-8080}:8080"
     networks:
       - uts_network
     healthcheck:
-      test: ["CMD-SHELL", "wget -q --spider http://127.0.0.1:80/ || exit 1"]
+      test: ["CMD-SHELL", "wget -q --spider http://127.0.0.1:8080/ || exit 1"]
       interval: 15s
       timeout: 5s
       retries: 3

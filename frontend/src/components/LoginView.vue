@@ -4,8 +4,8 @@ import api from '../services/api'
 
 const emit = defineEmits(['login-success'])
 
-const email = ref('fahim@ugm.ac.id')
-const password = ref('password123')
+const email = ref('')
+const password = ref('')
 const loading = ref(false)
 const errorMessage = ref('')
 
@@ -35,7 +35,7 @@ const handleLogin = async () => {
   <div class="auth-wrapper">
     <div class="auth-card">
       <div class="auth-header">
-        <span class="badge-uts">UTS KEPL 2026/2027</span>
+        <span class="badge-uts">SIMagang UGM</span>
         <h1>Manajemen Magang Kampus</h1>
         <p class="subtitle">Ahmad Fahim &bull; 24/535644/SV/24279</p>
       </div>
@@ -51,7 +51,8 @@ const handleLogin = async () => {
             id="email"
             v-model="email"
             type="email"
-            placeholder="fahim@ugm.ac.id"
+            placeholder="nama@ugm.ac.id"
+            autocomplete="username"
             required
           />
         </div>
@@ -63,6 +64,7 @@ const handleLogin = async () => {
             v-model="password"
             type="password"
             placeholder="Masukkan password"
+            autocomplete="current-password"
             required
           />
         </div>
@@ -73,7 +75,7 @@ const handleLogin = async () => {
       </form>
 
       <div class="auth-footer">
-        <small>Default Akun: <code>fahim@ugm.ac.id</code> | Password: <code>password123</code></small>
+        <small>Autentikasi dilindungi token Laravel Sanctum.</small>
       </div>
     </div>
   </div>

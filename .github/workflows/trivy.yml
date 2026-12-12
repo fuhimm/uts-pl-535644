@@ -1,0 +1,66 @@
+name: Security Scan (Trivy)
+
+on:
+  push:
+    branches:
+      - main
+      - dev
+      - 'feat/**'
+  pull_request:
+    branches:
+      - main
+      - dev
+  schedule:
+    # Pemindaian terjadwal mingguan setiap hari Senin pukul 02:00 UTC
+    - cron: '0 2 * * 1'
+
+permissions:
+  contents: read
+
+jobs:
+  trivy-scan:
+    name: Trivy FS & Container Image Vulnerability Scan
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@v4
+
+      - name: Scan Filesystem (CRITICAL, HIGH)
+        run: |
+          docker run --rm \
+            -v "$PWD:/repo:ro" \
+            -v trivy-cache:/root/.cache/ \
+            aquasec/trivy:0.58.1 fs \
+            --severity CRITICAL,HIGH \
+            --ignore-unfixed \
+            --exit-code 1 \
+            /repo
+
+      - name: Build Backend Docker Image
+        run: docker build -t utskepl-backend:ci ./backend
+
+      - name: Scan Backend Image (CRITICAL, HIGH)
+        run: |
+          docker run --rm \
+            -v /var/run/docker.sock:/var/run/docker.sock \
+            -v trivy-cache:/root/.cache/ \
+            aquasec/trivy:0.58.1 image \
+            --severity CRITICAL,HIGH \
+            --ignore-unfixed \
+            --exit-code 1 \
+            utskepl-backend:ci
+
+      - name: Build Frontend Docker Image
+        run: docker build -t utskepl-frontend:ci ./frontend
+
+      - name: Scan Frontend Image (CRITICAL, HIGH)
+        run: |
+          docker run --rm \
+            -v /var/run/docker.sock:/var/run/docker.sock \
+            -v trivy-cache:/root/.cache/ \
+            aquasec/trivy:0.58.1 image \
+            --severity CRITICAL,HIGH \
+            --ignore-unfixed \
+            --exit-code 1 \
+            utskepl-frontend:ci
