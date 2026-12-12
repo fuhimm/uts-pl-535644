@@ -1,0 +1,59 @@
+name: Security Scan (Trivy)
+
+on:
+  push:
+    branches:
+      - main
+      - dev
+      - 'feat/**'
+  pull_request:
+    branches:
+      - main
+      - dev
+  schedule:
+    # Pemindaian terjadwal mingguan setiap hari Senin pukul 02:00 UTC
+    - cron: '0 2 * * 1'
+
+permissions:
+  contents: read
+  security-events: write
+
+jobs:
+  trivy-scan:
+    name: Trivy FS & Container Image Vulnerability Scan
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@v4
+
+      - name: Scan Filesystem (Dependencies & Secrets)
+        uses: aquasecurity/trivy-action@0.28.0
+        with:
+          scan-type: 'fs'
+          scan-ref: '.'
+          severity: 'CRITICAL,HIGH'
+          ignore-unfixed: true
+          exit-code: '1'
+
+      - name: Build Backend Docker Image
+        run: docker build -t utskepl-backend:ci ./backend
+
+      - name: Scan Backend Image (CRITICAL, HIGH)
+        uses: aquasecurity/trivy-action@0.28.0
+        with:
+          image-ref: 'utskepl-backend:ci'
+          severity: 'CRITICAL,HIGH'
+          ignore-unfixed: true
+          exit-code: '1'
+
+      - name: Build Frontend Docker Image
+        run: docker build -t utskepl-frontend:ci ./frontend
+
+      - name: Scan Frontend Image (CRITICAL, HIGH)
+        uses: aquasecurity/trivy-action@0.28.0
+        with:
+          image-ref: 'utskepl-frontend:ci'
+          severity: 'CRITICAL,HIGH'
+          ignore-unfixed: true
+          exit-code: '1'
