@@ -2,9 +2,10 @@ FROM dunglas/frankenphp:1.4-php8.3-alpine
 
 WORKDIR /app
 
-# Install paket sistem dan ekstensi PHP yang dibutuhkan Laravel
+# Install paket sistem dan ekstensi PHP yang dibutuhkan Laravel + APCu untuk metrik persisten Prometheus
 RUN apk add --no-cache git unzip zip \
-    && install-php-extensions pdo_mysql pdo_pgsql bcmath zip opcache pcntl
+    && install-php-extensions pdo_mysql pdo_pgsql bcmath zip opcache pcntl apcu \
+    && printf "apc.enabled=1\napc.shm_size=32M\napc.enable_cli=1\n" > /usr/local/etc/php/conf.d/99-apcu.ini
 
 # Ambil binary Composer dengan versi spesifik
 COPY --from=composer:2.8 /usr/bin/composer /usr/bin/composer
