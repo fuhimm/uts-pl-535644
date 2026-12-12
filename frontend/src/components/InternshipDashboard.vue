@@ -102,7 +102,11 @@ const handleSubmit = async () => {
   } catch (err) {
     if (err.response?.status === 422) {
       validationErrors.value = err.response.data.errors || {}
-      errorMessage.value = 'Validasi gagal (422). Mohon periksa isian form.'
+      const firstFieldError = Object.values(validationErrors.value).flat()[0]
+      errorMessage.value =
+        firstFieldError ||
+        err.response.data.message ||
+        'Validasi gagal (422). Mohon periksa isian form.'
     } else {
       errorMessage.value = err.response?.data?.message || 'Terjadi kesalahan saat menyimpan data.'
     }
@@ -173,8 +177,8 @@ onMounted(() => {
     <div v-if="statusMessage" class="alert alert-success">
       {{ statusMessage }}
     </div>
-    <div v-if="errorMessage" class="alert alert-error">
-      {{ errorMessage }}
+    <div v-if="errorMessage" class="alert alert-error" role="alert">
+      <strong>Gagal (422 / Validasi):</strong> {{ errorMessage }}
     </div>
 
     <main class="main-grid">
